@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>日本代購報價管理</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f8fafc; padding: 15px; color: #334155; line-height: 1.5; }
+        .container { max-width: 100%; background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin: auto; }
+        h2 { color: #0f172a; text-align: center; margin-bottom: 20px; border-bottom: 4px solid #3b82f6; padding-bottom: 10px; font-size: 22px; }
+        
+        .section-title { font-size: 0.9em; color: #64748b; margin-top: 15px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+        .dim-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; color: #475569; }
+        input[type="number"] { width: 100%; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; font-size: 16px; background: #fdfdfd; -webkit-appearance: none; }
+        input:focus { border-color: #3b82f6; outline: none; background: #fff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+
+        .option-item { background: #f1f5f9; padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; align-items: center; cursor: pointer; transition: background 0.2s; }
+        .option-item input { width: 22px; height: 22px; margin-right: 12px; flex-shrink: 0; }
+        .shopee-text { color: #ee4d2d; font-weight: bold; font-size: 15px; }
+
+        .result-card { background: #1e293b; color: white; padding: 20px; border-radius: 20px; margin-top: 25px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2); }
+        .result-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; opacity: 0.9; }
+        .shopee-detail { color: #fb923c; font-size: 13px; font-weight: 500; display: none; }
+        
+        .price-label { text-align: center; display: block; font-size: 13px; color: #94a3b8; margin-top: 10px; }
+        .price-tag { font-size: 40px; color: #38bdf8; font-weight: 800; text-align: center; display: block; margin: 5px 0 15px 0; }
+        
+        .warning-box { background: #450a0a; border-left: 4px solid #ef4444; color: #fecaca; padding: 12px; border-radius: 8px; margin-bottom: 15px; display: none; font-size: 14px; }
+        .warning-box strong { font-size: 16px; color: white; }
+
+        .profit-line { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #334155; padding-top: 15px; }
+        .profit-value { font-size: 28px; color: #4ade80; font-weight: bold; }
+        .margin-text { text-align: center; font-size: 11px; color: #64748b; margin-top: 12px; }
+        
+        #idleMsg { position: fixed; top: 0; left: 0; width: 100%; background: #3b82f6; color: white; text-align: center; font-size: 11px; padding: 2px 0; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="idleMsg">系統偵測中：閒置30分鐘後將自動清除資料</div>
+
+<div class="container">
+    <h2>日本代購報價管理</h2>
+
+    <div class="section-title">1. 匯率與成本</div>
+    <div class="grid">
+        <div><label>成本匯率</label><input type="number" id="costRate" value="0.215" step="0.001" inputmode="decimal" oninput="calculate()"></div>
+        <div><label>報價匯率</label><input type="number" id="sellRate" value="0.230" step="0.001" inputmode="decimal" oninput="calculate()"></div>
+    </div>
+    <div class="grid">
+        <div><label>商品原價(日)</label><input type="number" id="jpyPrice" placeholder="0" inputmode="numeric" oninput="calculate()"></div>
+        <div><label>境內運費(日)</label><input type="number" id="jpyShip" placeholder="0" inputmode="numeric" oninput="calculate()"></div>
+    </div>
+
+    <div class="section-title">2. 模式設定</div>
+    <label class="option-item">
+        <input type="checkbox" id="isShopee" checked onchange="calculate()">
+        <span class="shopee-text">🛍️ 蝦皮模式 (23% / 12%)</span>
+    </label>
+    <label class="option-item">
+        <input type="checkbox" id="isPoster" onchange="calculate()">
+        <span>🖼️ 海報商品 (加收包裝)</span>
+    </label>
+    <label class="option-item">
+        <input type="checkbox" id="isMagazine" onchange="calculate()">
+        <span>📚 雜誌商品 (+150元)</span>
+    </label>
+
+    <div class="section-title">3. 材積與額外</div>
+    <div class="dim-grid">
+        <input type="number" id="L" placeholder="長" inputmode="decimal" oninput="calculate()">
+        <input type="number" id="W" placeholder="寬" inputmode="decimal" oninput="calculate()">
+        <input type="number" id="H" placeholder="高" inputmode="decimal" oninput="calculate()">
+    </div>
+    <label>額外加收 (台幣)</label>
+    <input type="number" id="extraTWD" value="0" inputmode="numeric" oninput="calculate()">
+
+    <div class="result-card">
+        <div class="result-line"><span>實付總成本 (NT$):</span><span id="actualCost">0</span></div>
+        <div class="result-line"><span>加收費用總計 (NT$):</span><span id="feesDisplay">0</span></div>
+        <div class="result-line shopee-detail" id="shopeeFeeLine">
+            <span>預估蝦皮手續費:</span><span id="shopeeFeeDisplay">NT$ 0</span>
+        </div>
+        
+        <hr style="border:0; border-top:1px solid #334155; margin:12px 0;">
+        
+        <span class="price-label" id="finalLabel">建議上架金額</span>
+        <span class="price-tag">NT$ <span id="finalPrice">0</span></span>
+
+        <div class="warning-box" id="marginWarning">
+            ⚠️ 淨毛利低於 30%<br>
+            建議報價：<strong>NT$ <span id="suggestedPrice">0</span></strong>
+        </div>
+
+        <div class="profit-line">
+            <span>預估實得純利:</span>
+            <span class="profit-value">NT$ <span id="profit">0</span></span>
+        </div>
+        <div class="margin-text">當前淨服務毛利率：<span id="marginVal">0</span>%</div>
+    </div>
+</div>
+
+<script>
+let idleTimer;
+const TIMEOUT = 30 * 60 * 1000;
+
+function resetTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { location.reload(); }, TIMEOUT);
+}
+['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'].forEach(evt => 
+    document.addEventListener(evt, resetTimer, false)
+);
+resetTimer();
+
+function calculate() {
+    const costRate = parseFloat(document.getElementById('costRate').value) || 0;
+    const sellRate = parseFloat(document.getElementById('sellRate').value) || 0;
+    const jpy = parseFloat(document.getElementById('jpyPrice').value) || 0;
+    const jpyShip = parseFloat(document.getElementById('jpyShip').value) || 0;
+    const isShopee = document.getElementById('isShopee').checked;
+    const isPoster = document.getElementById('isPoster').checked;
+    const isMag = document.getElementById('isMagazine').checked;
+    const L = parseFloat(document.getElementById('L').value) || 0;
+    const W = parseFloat(document.getElementById('W').value) || 0;
+    const H = parseFloat(document.getElementById('H').value) || 0;
+    const extra = parseFloat(document.getElementById('extraTWD').value) || 0;
+
+    const actualCost = (jpy + jpyShip) * costRate;
+    const totalFees = (((L * W * H) / 6000) * 240) + (isPoster ? (jpy <= 2000 ? 240 : 200) : 0) + (isMag ? 150 : 0);
+
+    let base = ((jpy + jpyShip) * sellRate) + totalFees + extra;
+    let finalPrice = base;
+    let shopeeFee = 0;
+
+    if (isShopee) {
+        let rate = (jpy <= 1000) ? 0.77 : 0.88;
+        finalPrice = base / rate;
+        shopeeFee = finalPrice * (1 - rate);
+        document.getElementById('shopeeFeeLine').style.display = 'flex';
+    } else {
+        document.getElementById('shopeeFeeLine').style.display = 'none';
+    }
+
+    const roundedPrice = Math.ceil(finalPrice / 5) * 5;
+    const netProfit = roundedPrice - shopeeFee - totalFees - actualCost;
+    const margin = (roundedPrice - shopeeFee - totalFees) > 0 ? (netProfit / (roundedPrice - shopeeFee - totalFees)) * 100 : 0;
+
+    if (jpy > 0 && margin < 30) {
+        let rate = isShopee ? ((jpy <= 1000) ? 0.77 : 0.88) : 1;
+        document.getElementById('suggestedPrice').innerText = (Math.ceil(((actualCost / 0.7) + totalFees) / rate / 5) * 5).toLocaleString();
+        document.getElementById('marginWarning').style.display = 'block';
+    } else {
+        document.getElementById('marginWarning').style.display = 'none';
+    }
+
+    document.getElementById('actualCost').innerText = Math.round(actualCost).toLocaleString();
+    document.getElementById('feesDisplay').innerText = Math.round(totalFees).toLocaleString();
+    document.getElementById('shopeeFeeDisplay').innerText = "NT$ " + Math.round(shopeeFee).toLocaleString();
+    document.getElementById('finalPrice').innerText = roundedPrice.toLocaleString();
+    document.getElementById('profit').innerText = Math.round(netProfit).toLocaleString();
+    document.getElementById('marginVal').innerText = margin.toFixed(1);
+}
+</script>
+</body>
+</html>
